@@ -11,13 +11,14 @@ when it receives new data:
 the ROS thread): the values are passed to the Qt thread through signals.
 """
 
+import threading
 import time
 
 from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 
 from eduarm_interface.config import AXES
 
-CONNECTION_TIMEOUT_S = 1.0
+CONNECTION_TIMEOUT_S = 2.0   # no news from the arm for this long -> "Bras déconnecté"
 LOG_SIZE = 200                # messages kept in the journal
 
 # Words that make a message a warning or an error in the journal
@@ -56,6 +57,9 @@ class ArmBackend(QObject):
         self._last_update = 0.0
         self._connected = False
         self._log = []
+        # Latest state received from another thread, not yet applied (see update_state)
+        self._pending = None
+        self._pending_lock = threading.Lock()
         self._stateIn.connect(self._apply_state)
         self._eventIn.connect(self._add_log)
         self._watchdog = QTimer(self)
@@ -64,8 +68,22 @@ class ArmBackend(QObject):
 
     # ------------------------------------------------------------------ for subclasses
     def update_state(self, axes=None, estop=None, busy=None):
-        """axes: list of dicts (position, target, enabled, homed, inPosition, alive, fault)."""
-        self._stateIn.emit(dict(axes=axes, estop=estop, busy=busy))
+        """axes: list of dicts (position, target, enabled, homed, inPosition, alive, fault).
+
+        Only the latest state is kept: if the screen is busy, older states are
+        dropped instead of piling up (otherwise the screen falls behind and lags).
+        """
+        new = dict(axes=axes, estop=estop, busy=busy)
+        with self._pending_lock:
+            already_waiting = self._pending is not None
+            if already_waiting:
+                for key, value in new.items():
+                    if value is not None:
+                        self._pending[key] = value
+            else:
+                self._pending = new
+        if not already_waiting:
+            self._stateIn.emit(None)
 
     def log_event(self, text, level=""):
         """Add a message to the journal. level: "info", "warning" or "error" (guessed if empty)."""
@@ -88,8 +106,13 @@ class ArmBackend(QObject):
         raise NotImplementedError
 
     # ------------------------------------------------------------------ internals
-    def _apply_state(self, s):
+    def _apply_state(self, _):
+        with self._pending_lock:
+            s, self._pending = self._pending, None
+        if s is None:
+            return
         self._last_update = time.monotonic()
+        before = (self._connected, self._axes, self._estop, self._busy)
         self._connected = True
         if s["axes"] is not None:
             self._axes = s["axes"]
@@ -97,7 +120,9 @@ class ArmBackend(QObject):
             self._estop = s["estop"]
         if s["busy"] is not None:
             self._busy = s["busy"]
-        self.changed.emit()
+        # Redraw only if something changed: an arm at rest costs nothing
+        if (self._connected, self._axes, self._estop, self._busy) != before:
+            self.changed.emit()
 
     def _add_log(self, text, level):
         entry = dict(time=time.strftime("%H:%M:%S"), text=text, level=level)
