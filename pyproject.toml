@@ -21,4 +21,4 @@ eduarm-interface = "eduarm_interface.__main__:main"
 include = ["eduarm_interface*"]
 
 [tool.setuptools.package-data]
-eduarm_interface = ["qml/*"]
+eduarm_interface = ["qml/*", "qml/images/*"]

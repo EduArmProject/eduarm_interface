@@ -79,15 +79,16 @@ ApplicationWindow {
             anchors.rightMargin: 10
             spacing: 12
 
-            Text {
-                text: "<font color='" + Theme.yellow + "'>Edu</font>Arm"
-                textFormat: Text.RichText
-                color: Theme.text
-                font.pixelSize: 28
-                font.bold: true
+            Image {
+                source: "images/logo_eduarm_dark.png"
+                Layout.preferredHeight: 50
+                Layout.preferredWidth: 50 * sourceSize.width / sourceSize.height
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
             }
             Pill {
-                label: !backend.connected ? "Bras déconnecté" : (backend.mock ? "Simulation" : "Bras connecté")
+                label: !backend.connected ? "Bras déconnecté" : (backend.mock ? "Bras simulé" : "Bras connecté")
                 tone: !backend.connected ? Theme.red : (backend.mock ? Theme.blue : Theme.green)
             }
             Pill {
@@ -101,16 +102,12 @@ ApplicationWindow {
                 tone: backend.allHomed ? Theme.green : Theme.yellow
             }
             Item { Layout.fillWidth: true }
-            Button {
-                id: stopBtn
-                Layout.preferredWidth: 200
-                Layout.preferredHeight: 50
-                onClicked: backend.stop()
-                contentItem: Text {
-                    text: "STOP"; color: "white"; font.pixelSize: 26; font.bold: true
-                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                }
-                background: Rectangle { radius: 10; color: stopBtn.down ? Qt.darker(Theme.red, 1.3) : Theme.red }
+            Text {                                // last event (journal)
+                Layout.maximumWidth: 330
+                text: backend.log.length > 0 ? backend.log[0] : ""
+                color: Theme.muted
+                font.pixelSize: 13
+                elide: Text.ElideLeft
             }
         }
     }
@@ -241,37 +238,45 @@ ApplicationWindow {
                     font.pixelSize: 15
                 }
 
-                ActionButton {
+                RowLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 60
-                    text: root.modifiedCount > 0 ? "Envoyer (" + root.modifiedCount + ")" : "Envoyer"
-                    tone: Theme.yellow
-                    dark: true
-                    font.bold: true
-                    enabled: root.canMove && root.modifiedCount > 0
-                    onClicked: root.send()
-                }
-                ActionButton {
-                    Layout.fillWidth: true
-                    implicitHeight: 44
-                    font.pixelSize: 15
-                    text: "Annuler les modifications"
-                    enabled: root.modifiedCount > 0
-                    onClicked: root.resetTargets()
+                    spacing: 6
+                    ActionButton {                    // forget the changes made on the screen
+                        Layout.preferredWidth: 84
+                        Layout.preferredHeight: 60
+                        font.pixelSize: 15
+                        text: "Annuler"
+                        enabled: root.modifiedCount > 0
+                        onClicked: root.resetTargets()
+                    }
+                    ActionButton {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 60
+                        text: root.modifiedCount > 0 ? "Envoyer (" + root.modifiedCount + ")" : "Envoyer"
+                        tone: Theme.yellow
+                        dark: true
+                        font.bold: true
+                        enabled: root.canMove && root.modifiedCount > 0
+                        onClicked: root.send()
+                    }
                 }
 
                 Item { Layout.fillHeight: true }
-                Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
-                Repeater {
-                    model: backend.log.slice(0, 3)
-                    Text {
-                        required property var modelData
-                        required property int index
-                        Layout.fillWidth: true
-                        text: modelData
-                        color: index === 0 ? Theme.text : Theme.muted
-                        font.pixelSize: 12
-                        elide: Text.ElideRight
+
+                Button {                              // STOP, bottom right: easy to reach
+                    id: stopBtn
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 84
+                    onClicked: backend.stop()
+                    contentItem: Text {
+                        text: "STOP"; color: "white"; font.pixelSize: 32; font.bold: true
+                        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                    }
+                    background: Rectangle {
+                        radius: 12
+                        color: stopBtn.down ? Qt.darker(Theme.red, 1.3) : Theme.red
+                        border.color: "#FFFFFF"
+                        border.width: stopBtn.down ? 4 : 0
                     }
                 }
             }

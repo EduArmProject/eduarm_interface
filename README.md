@@ -77,4 +77,16 @@ Sur chaque barre :
 - la **zone jaune** et le **trait blanc** montrent la position **réelle** du bras ;
 - le **rond jaune** est la **consigne** choisie.
 
-Avec **Mouvement immédiat**, le bras bouge dès qu'on relâche le rond, sans appuyer sur Envoyer. **STOP** arrête tout, à tout moment. Le bandeau sous la barre du haut indique toujours l'étape suivante.
+| Bouton ou zone | Rôle |
+|---|---|
+| Pastille « Bras simulé / Bras connecté / Bras déconnecté » | D'où viennent les données : bras simulé, vrai bras, ou plus rien (programme du bras arrêté) |
+| Pastilles « Moteurs » et « Origine » | État des moteurs (actifs ou coupés) et de la prise d'origine |
+| Texte en haut à droite | Dernier message (journal) |
+| Bandeau sous la barre du haut | L'étape suivante à faire |
+| **Activer / Couper les moteurs** | Allume ou coupe les moteurs |
+| **Prise d'origine** | Cherche le zéro de chaque axe. À faire après chaque activation |
+| Vitesse (Lente, Moyenne, Rapide) | Vitesse des prochains mouvements |
+| **Mouvement immédiat** | Le bras bouge dès qu'on relâche le rond, sans appuyer sur Envoyer |
+| **Annuler** | Oublie les consignes modifiées à l'écran : les ronds reviennent sur ce que fait le bras |
+| **Envoyer (n)** | Envoie les *n* axes modifiés au bras |
+| **STOP** (en bas à droite) | Arrête tout mouvement, à tout moment |
