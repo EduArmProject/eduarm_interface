@@ -18,7 +18,20 @@ from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 from eduarm_interface.config import AXES
 
 CONNECTION_TIMEOUT_S = 1.0
-LOG_SIZE = 6
+LOG_SIZE = 200                # messages kept in the journal
+
+# Words that make a message a warning or an error in the journal
+ERROR_WORDS = ("erreur", "défaut", "indisponible", "déconnecté", "échec")
+WARNING_WORDS = ("refus", "stop", "coupé")
+
+
+def classify(text):
+    low = text.lower()
+    if any(w in low for w in ERROR_WORDS):
+        return "error"
+    if any(w in low for w in WARNING_WORDS):
+        return "warning"
+    return "info"
 
 
 def default_axes():
@@ -30,7 +43,7 @@ class ArmBackend(QObject):
     changed = pyqtSignal()
     logChanged = pyqtSignal()
     _stateIn = pyqtSignal(object)
-    _eventIn = pyqtSignal(str)
+    _eventIn = pyqtSignal(str, str)
 
     def __init__(self, axes=None, mock=False, parent=None):
         super().__init__(parent)
@@ -54,8 +67,9 @@ class ArmBackend(QObject):
         """axes: list of dicts (position, target, enabled, homed, inPosition, alive, fault)."""
         self._stateIn.emit(dict(axes=axes, estop=estop, busy=busy))
 
-    def log_event(self, text):
-        self._eventIn.emit(text)
+    def log_event(self, text, level=""):
+        """Add a message to the journal. level: "info", "warning" or "error" (guessed if empty)."""
+        self._eventIn.emit(text, level or classify(text))
 
     def _cmd_stop(self):
         raise NotImplementedError
@@ -85,8 +99,9 @@ class ArmBackend(QObject):
             self._busy = s["busy"]
         self.changed.emit()
 
-    def _add_log(self, text):
-        self._log = ([time.strftime("%H:%M:%S  ") + text] + self._log)[:LOG_SIZE]
+    def _add_log(self, text, level):
+        entry = dict(time=time.strftime("%H:%M:%S"), text=text, level=level)
+        self._log = ([entry] + self._log)[:LOG_SIZE]
         self.logChanged.emit()
 
     def _check_connection(self):
@@ -136,9 +151,15 @@ class ArmBackend(QObject):
 
     @pyqtProperty("QVariantList", notify=logChanged)
     def log(self):
+        """Journal, most recent first: [{time, text, level}, ...]"""
         return self._log
 
     # ------------------------------------------------------------------ actions (called by QML)
+    @pyqtSlot()
+    def clearLog(self):
+        self._log = []
+        self.logChanged.emit()
+
     @pyqtSlot()
     def stop(self):
         self._cmd_stop()

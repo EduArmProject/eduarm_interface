@@ -2,3 +2,5 @@ singleton Theme 1.0 Theme.qml
 Pill 1.0 Pill.qml
 ActionButton 1.0 ActionButton.qml
 AxisRow 1.0 AxisRow.qml
+NumPad 1.0 NumPad.qml
+LogPopup 1.0 LogPopup.qml

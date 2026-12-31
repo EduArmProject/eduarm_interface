@@ -102,12 +102,40 @@ ApplicationWindow {
                 tone: backend.allHomed ? Theme.green : Theme.yellow
             }
             Item { Layout.fillWidth: true }
-            Text {                                // last event (journal)
-                Layout.maximumWidth: 330
-                text: backend.log.length > 0 ? backend.log[0] : ""
-                color: Theme.muted
-                font.pixelSize: 13
-                elide: Text.ElideLeft
+            Rectangle {                           // last message: tap to open the journal
+                id: logButton
+                readonly property var last: backend.log.length > 0 ? backend.log[0] : null
+                readonly property color tone: !last ? Theme.border
+                                             : last.level === "error" ? Theme.red
+                                             : last.level === "warning" ? Theme.yellow : Theme.border
+                Layout.preferredWidth: 400
+                Layout.preferredHeight: 44
+                radius: 10
+                color: logArea.pressed ? Theme.border : Theme.raised
+                border.color: tone
+                border.width: last && last.level !== "info" ? 2 : 1
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    spacing: 8
+                    Rectangle {
+                        width: 10; height: 10; radius: 5
+                        color: logButton.last && logButton.last.level !== "info" ? logButton.tone : Theme.muted
+                    }
+                    Text {
+                        text: logButton.last ? logButton.last.time : ""
+                        color: Theme.muted; font.pixelSize: 13
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: logButton.last ? logButton.last.text : "Journal vide"
+                        color: Theme.text; font.pixelSize: 15
+                        elide: Text.ElideRight
+                    }
+                    Text { text: "▾"; color: Theme.text; font.pixelSize: 18 }
+                }
+                MouseArea { id: logArea; anchors.fill: parent; onClicked: logPopup.open() }
             }
         }
     }
@@ -168,6 +196,8 @@ ApplicationWindow {
                         active: root.canMove
                         modified: root.isModified(index)
                         onTargetEdited: function(v) { root.setTarget(index, v) }
+                        onEditRequested: numpad.openFor(index, limit.label, limit.min, limit.max,
+                                                        root.targets[index])
                         onReleased: if (root.direct) root.send()
                     }
                 }
@@ -280,6 +310,16 @@ ApplicationWindow {
                     }
                 }
             }
+        }
+    }
+
+    // ---------------------------------------------------------------- popups
+    LogPopup { id: logPopup }
+    NumPad {
+        id: numpad
+        onAccepted: function(i, v) {
+            root.setTarget(i, v)
+            if (root.direct) root.send()
         }
     }
 }

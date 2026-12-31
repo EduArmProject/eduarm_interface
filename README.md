@@ -16,6 +16,8 @@ eduarm_interface/
 │   └── qml/                 ← les écrans
 │       ├── Main.qml         ← l'écran complet
 │       ├── AxisRow.qml      ← une ligne d'axe (barre d'angle)
+│       ├── NumPad.qml       ← pavé numérique pour taper une consigne
+│       ├── LogPopup.qml     ← journal déroulant
 │       ├── ActionButton.qml, Pill.qml, Theme.qml (couleurs)
 ├── etapes/                  ← 3 petits exemples pour apprendre PyQt6 + QML
 ├── godot/                   ← V2 (jumeau numérique 3D), plus tard
@@ -34,7 +36,7 @@ Le QML n'utilise **que** l'objet `backend`, défini dans `backend.py` :
 | `allEnabled`, `allHomed`, `anyFault` | `setEnabled(bool)` |
 | `axes` : position, consigne, état de chaque axe | `home()` |
 | `limits` : nom, butées, vitesse max de chaque axe | `clearFaults()` |
-| `log` : derniers messages | `sendTargets(angles, vitesse %)` |
+| `log` : journal (heure, texte, niveau) | `sendTargets(angles, vitesse %)`, `clearLog()` |
 
 Deux classes remplissent ce contrat :
 
@@ -81,7 +83,7 @@ Sur chaque barre :
 |---|---|
 | Pastille « Bras simulé / Bras connecté / Bras déconnecté » | D'où viennent les données : bras simulé, vrai bras, ou plus rien (programme du bras arrêté) |
 | Pastilles « Moteurs » et « Origine » | État des moteurs (actifs ou coupés) et de la prise d'origine |
-| Texte en haut à droite | Dernier message (journal) |
+| **Journal** (en haut à droite) | Dernier message. Un appui ouvre tout l'historique (200 messages). « Alertes » n'affiche que les avertissements (jaune) et les erreurs (rouge) |
 | Bandeau sous la barre du haut | L'étape suivante à faire |
 | **Activer / Couper les moteurs** | Allume ou coupe les moteurs |
 | **Prise d'origine** | Cherche le zéro de chaque axe. À faire après chaque activation |
@@ -89,4 +91,5 @@ Sur chaque barre :
 | **Mouvement immédiat** | Le bras bouge dès qu'on relâche le rond, sans appuyer sur Envoyer |
 | **Annuler** | Oublie les consignes modifiées à l'écran : les ronds reviennent sur ce que fait le bras |
 | **Envoyer (n)** | Envoie les *n* axes modifiés au bras |
-| **STOP** (en bas à droite) | Arrête tout mouvement, à tout moment |
+| **Case de consigne** d'un axe (« toucher ») | Ouvre un pavé numérique pour taper l'angle voulu. Une valeur hors des butées est refusée |
+| **STOP** (en bas à droite) | Arrête tout mouvement, à tout moment, même quand le pavé ou le journal est ouvert |

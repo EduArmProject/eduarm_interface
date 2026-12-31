@@ -17,6 +17,7 @@ Item {
     property bool modified             // target differs from what the arm is doing
     signal targetEdited(real value)
     signal released()
+    signal editRequested()             // tap on the target value: open the keypad
 
     readonly property real lo: limit ? limit.min : -180
     readonly property real hi: limit ? limit.max : 180
@@ -167,16 +168,34 @@ Item {
 
         StepButton { label: "+5"; enabled: row.active; onClicked: { row.targetEdited(row.target + 5); row.released() } }
 
-        ColumnLayout {                   // target angle
-            Layout.preferredWidth: 70
-            spacing: 0
-            Text {
-                text: row.target.toFixed(0) + "°"
-                color: row.modified ? Theme.yellow : Theme.muted
-                font.pixelSize: 20
-                font.bold: row.modified
+        Rectangle {                      // target angle: tap to type a value
+            Layout.preferredWidth: 78
+            Layout.preferredHeight: 54
+            radius: 8
+            color: editArea.pressed ? Theme.border : (row.active ? Theme.raised : "transparent")
+            border.color: row.modified ? Theme.yellow : (row.active ? "#555555" : "transparent")
+            ColumnLayout {
+                anchors.centerIn: parent
+                spacing: 0
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: row.target.toFixed(0) + "°"
+                    color: row.modified ? Theme.yellow : (row.active ? Theme.text : Theme.muted)
+                    font.pixelSize: 20
+                    font.bold: row.modified
+                }
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: row.active ? "toucher" : "consigne"
+                    color: Theme.muted; font.pixelSize: 11
+                }
             }
-            Text { text: "consigne"; color: Theme.muted; font.pixelSize: 11 }
+            MouseArea {
+                id: editArea
+                anchors.fill: parent
+                enabled: row.active
+                onClicked: row.editRequested()
+            }
         }
     }
 
