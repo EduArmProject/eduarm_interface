@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eduarm-interface"
+version = "0.2.0"
+description = "Interface de l'écran tactile du bras EduArm (Qt Quick)"
+readme = "README.md"
+requires-python = ">=3.9"
+# PyQt6 is installed with apt on the Raspberry Pi (python3-pyqt6), not with pip.
+dependencies = []
+
+[project.optional-dependencies]
+pc = ["PyQt6>=6.4"]
+
+[project.scripts]
+eduarm-interface = "eduarm_interface.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["eduarm_interface*"]
+
+[tool.setuptools.package-data]
+eduarm_interface = ["qml/*"]
